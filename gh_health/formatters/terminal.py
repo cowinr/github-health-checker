@@ -424,6 +424,84 @@ class ComparisonTerminalFormatter:
     def _display_diff(self, owner1, repo1, metrics1, score1,
                       owner2, repo2, metrics2, score2):
         """Display only significant differences."""
-        # Placeholder - implement in next task
-        self._display_table(owner1, repo1, metrics1, score1,
-                           owner2, repo2, metrics2, score2)
+        repo1_name = f"{owner1}/{repo1}"
+        repo2_name = f"{owner2}/{repo2}"
+        diff_threshold = 10  # Points difference to be "significant"
+
+        # Header
+        self.console.print()
+        header_panel = Panel(
+            f"[bold]{repo1_name}[/bold]  vs  [bold]{repo2_name}[/bold]",
+            title="[bold cyan]Repository Comparison (Differences)[/bold cyan]",
+            border_style="cyan"
+        )
+        self.console.print(header_panel)
+        self.console.print()
+
+        # Overall scores
+        overall1 = score1['overall_score']
+        overall2 = score2['overall_score']
+        overall_diff = overall1 - overall2
+        ind1, ind2 = self._get_winner_indicator(overall1, overall2)
+
+        self.console.print(
+            f"[bold]Overall Score:[/bold]  "
+            f"{self._format_score(overall1)} {ind1}  vs  "
+            f"{self._format_score(overall2)} {ind2}  "
+            f"([{'green' if overall_diff > 0 else 'red'}]{overall_diff:+.1f}[/{'green' if overall_diff > 0 else 'red'}])"
+        )
+        self.console.print()
+
+        # Profile info
+        self.console.print(f"[dim]Profile: {score1['profile_name']}[/dim]")
+        self.console.print()
+
+        # Categorise metrics
+        significant_diffs = []
+        similar_metrics = []
+
+        metric_names = {
+            'last_commit': 'Last Commit',
+            'commit_frequency': 'Commit Frequency',
+            'issues': 'Issue Management',
+            'pull_requests': 'Pull Requests',
+            'contributors': 'Contributors',
+            'releases': 'Releases',
+            'stars_forks': 'Stars/Forks',
+            'ci_cd': 'CI/CD',
+            'documentation': 'Documentation',
+        }
+
+        for metric_key, metric_name in metric_names.items():
+            s1 = score1['metric_scores'].get(metric_key, {}).get('raw_score', 0)
+            s2 = score2['metric_scores'].get(metric_key, {}).get('raw_score', 0)
+            diff = s1 - s2
+
+            if abs(diff) > diff_threshold:
+                winner = repo1_name if diff > 0 else repo2_name
+                significant_diffs.append((metric_name, s1, s2, diff, winner))
+            else:
+                similar_metrics.append(metric_name)
+
+        # Display significant differences
+        if significant_diffs:
+            self.console.print(f"[bold]Significant Differences (>{diff_threshold} points):[/bold]")
+            self.console.print()
+
+            for metric_name, s1, s2, diff, winner in significant_diffs:
+                diff_colour = "green" if diff > 0 else "red"
+                self.console.print(
+                    f"  [cyan]{metric_name}:[/cyan]  "
+                    f"{self._format_score(s1)} vs {self._format_score(s2)}  "
+                    f"([{diff_colour}]{diff:+.1f}[/{diff_colour}] {winner})"
+                )
+
+            self.console.print()
+
+        # Display similar metrics summary
+        if similar_metrics:
+            self.console.print(
+                f"[dim]Similar Metrics (≤{diff_threshold} points): "
+                f"{len(similar_metrics)} metrics - {', '.join(similar_metrics)}[/dim]"
+            )
+            self.console.print()
