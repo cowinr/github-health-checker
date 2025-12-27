@@ -14,6 +14,96 @@ from gh_health.formatters.terminal import TerminalFormatter
 from gh_health.formatters.markdown import MarkdownFormatter
 
 
+def create_parser():
+    """Create the argument parser with subcommands."""
+    parser = argparse.ArgumentParser(
+        description='Evaluate the health and maintenance status of GitHub repositories',
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+
+    subparsers = parser.add_subparsers(dest='command', required=True)
+
+    # Check subcommand (single repo)
+    check_parser = subparsers.add_parser(
+        'check',
+        help='Check health of a single repository',
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    check_parser.add_argument(
+        'repository',
+        help='GitHub repository (owner/repo or full URL)'
+    )
+    check_parser.add_argument(
+        '-p', '--profile',
+        default='general',
+        help='Scoring profile to use (default: general)'
+    )
+    check_parser.add_argument(
+        '-o', '--output',
+        help='Output markdown file path'
+    )
+    check_parser.add_argument(
+        '--no-terminal',
+        action='store_true',
+        help='Skip terminal output'
+    )
+    check_parser.add_argument(
+        '--no-markdown',
+        action='store_true',
+        help='Skip markdown output'
+    )
+    check_parser.add_argument(
+        '--token',
+        help='GitHub personal access token'
+    )
+
+    # Compare subcommand (two repos)
+    compare_parser = subparsers.add_parser(
+        'compare',
+        help='Compare health of two repositories side-by-side',
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    compare_parser.add_argument(
+        'repo1',
+        help='First GitHub repository (owner/repo or full URL)'
+    )
+    compare_parser.add_argument(
+        'repo2',
+        help='Second GitHub repository (owner/repo or full URL)'
+    )
+    compare_parser.add_argument(
+        '-p', '--profile',
+        default='general',
+        help='Scoring profile to use for both repos (default: general)'
+    )
+    compare_parser.add_argument(
+        '-f', '--format',
+        choices=['table', 'panels', 'diff'],
+        default='table',
+        help='Terminal output format (default: table)'
+    )
+    compare_parser.add_argument(
+        '-o', '--output',
+        help='Output markdown file path'
+    )
+    compare_parser.add_argument(
+        '--no-terminal',
+        action='store_true',
+        help='Skip terminal output'
+    )
+    compare_parser.add_argument(
+        '--no-markdown',
+        action='store_true',
+        help='Skip markdown output'
+    )
+    compare_parser.add_argument(
+        '--token',
+        help='GitHub personal access token'
+    )
+
+    return parser
+
+
 def parse_repo_identifier(identifier):
     """
     Parse a GitHub repository identifier.

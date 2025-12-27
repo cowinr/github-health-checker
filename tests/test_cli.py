@@ -41,5 +41,37 @@ class TestCLI(unittest.TestCase):
             parse_repo_identifier("https://gitlab.com/owner/repo")
 
 
+    def test_check_subcommand_parser(self):
+        """Test that check subcommand parses correctly."""
+        from gh_health.cli import create_parser
+        parser = create_parser()
+        args = parser.parse_args(['check', 'owner/repo'])
+        self.assertEqual(args.command, 'check')
+        self.assertEqual(args.repository, 'owner/repo')
+
+    def test_compare_subcommand_parser(self):
+        """Test that compare subcommand parses correctly."""
+        from gh_health.cli import create_parser
+        parser = create_parser()
+        args = parser.parse_args(['compare', 'owner/repo1', 'owner/repo2'])
+        self.assertEqual(args.command, 'compare')
+        self.assertEqual(args.repo1, 'owner/repo1')
+        self.assertEqual(args.repo2, 'owner/repo2')
+
+    def test_compare_format_flag(self):
+        """Test that compare accepts format flag."""
+        from gh_health.cli import create_parser
+        parser = create_parser()
+        args = parser.parse_args(['compare', 'owner/repo1', 'owner/repo2', '--format', 'panels'])
+        self.assertEqual(args.format, 'panels')
+
+    def test_compare_format_default(self):
+        """Test that compare format defaults to table."""
+        from gh_health.cli import create_parser
+        parser = create_parser()
+        args = parser.parse_args(['compare', 'owner/repo1', 'owner/repo2'])
+        self.assertEqual(args.format, 'table')
+
+
 if __name__ == '__main__':
     unittest.main()
