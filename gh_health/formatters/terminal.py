@@ -191,3 +191,171 @@ class TerminalFormatter:
             return ", ".join(items)
         else:
             return "Minimal documentation"
+
+
+class ComparisonTerminalFormatter:
+    """Formats comparison results for terminal display."""
+
+    def __init__(self):
+        self.console = Console()
+
+    def _get_score_colour(self, score):
+        """Get colour for a score value."""
+        if score >= 80:
+            return "green"
+        elif score >= 60:
+            return "yellow"
+        elif score >= 40:
+            return "orange3"
+        else:
+            return "red"
+
+    def _format_score(self, score):
+        """Format a score with colour."""
+        colour = self._get_score_colour(score)
+        return f"[{colour}]{score:.1f}[/{colour}]"
+
+    def _get_winner_indicator(self, score1, score2):
+        """Get win/lose indicators for two scores."""
+        diff = score1 - score2
+        if abs(diff) <= 1:
+            return "[dim]=[/dim]", "[dim]=[/dim]"
+        elif diff > 0:
+            return "[green]▲[/green]", "[red]▼[/red]"
+        else:
+            return "[red]▼[/red]", "[green]▲[/green]"
+
+    def _format_days_ago(self, days):
+        """Format days ago value."""
+        if days is None:
+            return "N/A"
+        if days == 0:
+            return "Today"
+        elif days == 1:
+            return "Yesterday"
+        else:
+            return f"{days} days"
+
+    def _format_doc_details(self, doc):
+        """Format documentation details."""
+        items = []
+        if doc.get('has_readme'):
+            items.append("README")
+        if doc.get('has_license'):
+            items.append("LICENSE")
+        if doc.get('has_contributing'):
+            items.append("CONTRIB")
+        if doc.get('has_examples'):
+            items.append("examples")
+        return ", ".join(items) if items else "Minimal"
+
+    def display(self, owner1, repo1, metrics1, score1,
+                owner2, repo2, metrics2, score2, format_type='table'):
+        """Display comparison results."""
+        if format_type == 'table':
+            self._display_table(owner1, repo1, metrics1, score1,
+                               owner2, repo2, metrics2, score2)
+        elif format_type == 'panels':
+            self._display_panels(owner1, repo1, metrics1, score1,
+                                owner2, repo2, metrics2, score2)
+        elif format_type == 'diff':
+            self._display_diff(owner1, repo1, metrics1, score1,
+                              owner2, repo2, metrics2, score2)
+
+    def _display_table(self, owner1, repo1, metrics1, score1,
+                       owner2, repo2, metrics2, score2):
+        """Display comparison as a two-column table."""
+        repo1_name = f"{owner1}/{repo1}"
+        repo2_name = f"{owner2}/{repo2}"
+
+        # Header
+        self.console.print()
+        header_panel = Panel(
+            f"[bold]{repo1_name}[/bold]  vs  [bold]{repo2_name}[/bold]",
+            title="[bold cyan]Repository Comparison[/bold cyan]",
+            border_style="cyan"
+        )
+        self.console.print(header_panel)
+        self.console.print()
+
+        # Overall scores
+        overall1 = score1['overall_score']
+        overall2 = score2['overall_score']
+        ind1, ind2 = self._get_winner_indicator(overall1, overall2)
+
+        self.console.print(
+            f"[bold]Overall Score:[/bold]  "
+            f"{self._format_score(overall1)} {ind1}  vs  "
+            f"{self._format_score(overall2)} {ind2}"
+        )
+        self.console.print(
+            f"[dim]{score1['interpretation']}[/dim]  vs  "
+            f"[dim]{score2['interpretation']}[/dim]"
+        )
+        self.console.print()
+
+        # Profile info
+        self.console.print(f"[dim]Profile: {score1['profile_name']}[/dim]")
+        self.console.print()
+
+        # Metrics table
+        table = Table(title="Metrics Breakdown", show_header=True, header_style="bold")
+        table.add_column("Metric", style="cyan", width=18)
+        table.add_column(repo1_name, justify="left", width=28)
+        table.add_column(repo2_name, justify="left", width=28)
+
+        # Build metric rows
+        metric_rows = self._build_metric_rows(metrics1, score1, metrics2, score2)
+        for metric_name, val1, val2 in metric_rows:
+            table.add_row(metric_name, val1, val2)
+
+        self.console.print(table)
+        self.console.print()
+
+    def _build_metric_rows(self, metrics1, score1, metrics2, score2):
+        """Build rows for comparison table."""
+        rows = []
+
+        metric_configs = [
+            ('last_commit', 'Last Commit', lambda m: self._format_days_ago(
+                (datetime.now() - m['commits']['last_commit_date']).days
+                if m['commits']['last_commit_date'] else None
+            )),
+            ('commit_frequency', 'Commit Freq', lambda m: f"{m['commits']['commit_frequency']:.2f}/day"),
+            ('issues', 'Issues', lambda m: f"{m['issues']['open_issues']} open"),
+            ('pull_requests', 'Pull Requests', lambda m: f"{m['pull_requests']['merge_rate']:.0%} merged"),
+            ('contributors', 'Contributors', lambda m: f"{m['contributors']['total_contributors']} total"),
+            ('releases', 'Releases', lambda m: self._format_days_ago(m['releases']['days_since_last_release'])),
+            ('stars_forks', 'Stars/Forks', lambda m: f"{m['repo_info']['stars_forks_ratio']:.1f}"),
+            ('ci_cd', 'CI/CD', lambda m: "✓" if m['ci_cd']['has_ci_cd'] else "✗"),
+            ('documentation', 'Documentation', lambda m: self._format_doc_details(m['documentation'])),
+        ]
+
+        for metric_key, metric_name, detail_fn in metric_configs:
+            s1 = score1['metric_scores'].get(metric_key, {}).get('raw_score', 0)
+            s2 = score2['metric_scores'].get(metric_key, {}).get('raw_score', 0)
+            ind1, ind2 = self._get_winner_indicator(s1, s2)
+
+            detail1 = detail_fn(metrics1)
+            detail2 = detail_fn(metrics2)
+
+            val1 = f"{self._format_score(s1)} {ind1} ({detail1})"
+            val2 = f"{self._format_score(s2)} {ind2} ({detail2})"
+
+            rows.append((metric_name, val1, val2))
+
+        return rows
+
+    def _display_panels(self, owner1, repo1, metrics1, score1,
+                        owner2, repo2, metrics2, score2):
+        """Display comparison as stacked panels with bars."""
+        # Placeholder - implement in next task
+        self._display_table(owner1, repo1, metrics1, score1,
+                           owner2, repo2, metrics2, score2)
+
+    def _display_diff(self, owner1, repo1, metrics1, score1,
+                      owner2, repo2, metrics2, score2):
+        """Display only significant differences."""
+        # Placeholder - implement in next task
+        self._display_table(owner1, repo1, metrics1, score1,
+                           owner2, repo2, metrics2, score2)
