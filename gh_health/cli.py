@@ -7,6 +7,7 @@ import sys
 import os
 from pathlib import Path
 from datetime import datetime
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from gh_health.metrics import GitHubMetricsCollector
 from gh_health.scoring import HealthScorer
@@ -153,6 +154,49 @@ def find_profile_path(profile_name):
         return profile_path
 
     raise FileNotFoundError(f"Profile '{profile_name}' not found. Tried: {local_path}, {profile_path}")
+
+
+def fetch_metrics_parallel(repos, token=None, quiet=False):
+    """
+    Fetch metrics for multiple repositories in parallel.
+
+    Args:
+        repos: List of (owner, repo) tuples
+        token: Optional GitHub token
+        quiet: If True, suppress progress messages
+
+    Returns:
+        Dictionary mapping "owner/repo" to metrics dict
+
+    Raises:
+        Exception with message indicating which repo failed
+    """
+    results = {}
+    errors = {}
+
+    def fetch_one(owner, repo):
+        collector = GitHubMetricsCollector(owner, repo, token=token)
+        return f"{owner}/{repo}", collector.collect_all_metrics()
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        futures = {
+            executor.submit(fetch_one, owner, repo): f"{owner}/{repo}"
+            for owner, repo in repos
+        }
+
+        for future in as_completed(futures):
+            repo_name = futures[future]
+            try:
+                name, metrics = future.result()
+                results[name] = metrics
+            except Exception as e:
+                errors[repo_name] = str(e)
+
+    if errors:
+        error_msgs = [f"{repo}: {msg}" for repo, msg in errors.items()]
+        raise Exception("Failed to fetch metrics:\n" + "\n".join(error_msgs))
+
+    return results
 
 
 def run_check(args):
