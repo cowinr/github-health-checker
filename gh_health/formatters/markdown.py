@@ -256,3 +256,127 @@ class MarkdownFormatter:
             return ", ".join(items)
         else:
             return "Minimal"
+
+    def generate_comparison(self, owner1, repo1, metrics1, score1,
+                            owner2, repo2, metrics2, score2):
+        """
+        Generate markdown comparison report for two repositories.
+
+        Args:
+            owner1, repo1: First repository
+            metrics1, score1: First repository's metrics and scores
+            owner2, repo2: Second repository
+            metrics2, score2: Second repository's metrics and scores
+
+        Returns:
+            Markdown-formatted string
+        """
+        repo1_name = f"{owner1}/{repo1}"
+        repo2_name = f"{owner2}/{repo2}"
+        lines = []
+
+        # Header
+        lines.append("# Repository Comparison Report")
+        lines.append("")
+        lines.append(f"**Comparing:** {repo1_name} vs {repo2_name}")
+        lines.append(f"**Profile:** {score1['profile_name']}")
+        lines.append(f"**Generated:** {datetime.now().strftime('%d %B %Y')}")
+        lines.append("")
+
+        # Overall Scores
+        lines.append("## Overall Scores")
+        lines.append("")
+        lines.append("| Repository | Score | Interpretation |")
+        lines.append("|------------|-------|----------------|")
+
+        overall1 = score1['overall_score']
+        overall2 = score2['overall_score']
+        ind1, ind2 = self._get_comparison_indicator(overall1, overall2)
+
+        lines.append(f"| {repo1_name} | {overall1:.1f} {ind1} | {score1['interpretation']} |")
+        lines.append(f"| {repo2_name} | {overall2:.1f} {ind2} | {score2['interpretation']} |")
+        lines.append("")
+
+        # Metrics Breakdown
+        lines.append("## Metrics Breakdown")
+        lines.append("")
+        lines.append(f"| Metric | {repo1_name} | {repo2_name} | Difference |")
+        lines.append("|--------|-------------|-------------|------------|")
+
+        metric_configs = [
+            ('last_commit', 'Last Commit', lambda m: self._format_days_ago(
+                (datetime.now() - m['commits']['last_commit_date']).days
+                if m['commits']['last_commit_date'] else None
+            )),
+            ('commit_frequency', 'Commit Frequency', lambda m: f"{m['commits']['commit_frequency']:.2f}/day"),
+            ('issues', 'Issue Management', lambda m: f"{m['issues']['open_issues']} open"),
+            ('pull_requests', 'Pull Requests', lambda m: f"{m['pull_requests']['merge_rate']:.0%} merged"),
+            ('contributors', 'Contributors', lambda m: f"{m['contributors']['total_contributors']} total"),
+            ('releases', 'Releases', lambda m: self._format_days_ago(m['releases']['days_since_last_release'])),
+            ('stars_forks', 'Stars/Forks', lambda m: f"{m['repo_info']['stars_forks_ratio']:.1f}"),
+            ('ci_cd', 'CI/CD', lambda m: "✓" if m['ci_cd']['has_ci_cd'] else "✗"),
+            ('documentation', 'Documentation', lambda m: self._format_doc_details(m['documentation'])),
+        ]
+
+        repo1_wins = 0
+        repo2_wins = 0
+        ties = 0
+
+        for metric_key, metric_name, detail_fn in metric_configs:
+            s1 = score1['metric_scores'].get(metric_key, {}).get('raw_score', 0)
+            s2 = score2['metric_scores'].get(metric_key, {}).get('raw_score', 0)
+            diff = s1 - s2
+            ind1, ind2 = self._get_comparison_indicator(s1, s2)
+
+            # Count wins
+            if abs(diff) <= 1:
+                ties += 1
+            elif diff > 0:
+                repo1_wins += 1
+            else:
+                repo2_wins += 1
+
+            detail1 = detail_fn(metrics1)
+            detail2 = detail_fn(metrics2)
+
+            diff_str = f"{diff:+.1f}"
+            lines.append(f"| {metric_name} | {s1:.1f} {ind1} ({detail1}) | {s2:.1f} {ind2} ({detail2}) | {diff_str} |")
+
+        lines.append("")
+
+        # Summary
+        lines.append("## Summary")
+        lines.append("")
+        lines.append(f"- **{repo1_name} wins:** {repo1_wins} metrics")
+        lines.append(f"- **{repo2_name} wins:** {repo2_wins} metrics")
+        lines.append(f"- **Tied:** {ties} metrics")
+        lines.append("")
+
+        # Repository Details
+        lines.append("## Repository Details")
+        lines.append("")
+        lines.append(f"| | {repo1_name} | {repo2_name} |")
+        lines.append("|---|-------------|-------------|")
+        lines.append(f"| Stars | {metrics1['repo_info']['stars']} | {metrics2['repo_info']['stars']} |")
+        lines.append(f"| Forks | {metrics1['repo_info']['forks']} | {metrics2['repo_info']['forks']} |")
+        lines.append(f"| Watchers | {metrics1['repo_info']['watchers']} | {metrics2['repo_info']['watchers']} |")
+        lines.append(f"| Created | {self._format_date(metrics1['repo_info']['created_at'])} | {self._format_date(metrics2['repo_info']['created_at'])} |")
+        lines.append("")
+
+        # Footer
+        lines.append("---")
+        lines.append("")
+        lines.append("*Report generated by [GitHub Health Checker](https://github.com/yourusername/github-health-checker)*")
+        lines.append("")
+
+        return "\n".join(lines)
+
+    def _get_comparison_indicator(self, score1, score2):
+        """Get comparison indicators for markdown."""
+        diff = score1 - score2
+        if abs(diff) <= 1:
+            return "=", "="
+        elif diff > 0:
+            return "↑", "↓"
+        else:
+            return "↓", "↑"
