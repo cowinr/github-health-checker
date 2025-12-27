@@ -32,31 +32,56 @@ pip install -e .
 Check a repository's health:
 
 ```bash
-gh-health owner/repo
+gh-health check owner/repo
 ```
 
 Or use a full GitHub URL:
 
 ```bash
-gh-health https://github.com/owner/repo
+gh-health check https://github.com/owner/repo
+```
+
+Compare two repositories side-by-side:
+
+```bash
+gh-health compare owner/repo1 owner/repo2
 ```
 
 ## Usage
 
-### Basic Usage
+### Checking a Single Repository
 
 ```bash
 # Check with default "general" profile
-gh-health torvalds/linux
+gh-health check torvalds/linux
 
 # Use a specific scoring profile
-gh-health langchain-ai/langchain --profile fast-moving
+gh-health check langchain-ai/langchain --profile fast-moving
 
 # Generate markdown report only (no terminal output)
-gh-health python/cpython --no-terminal --output python-report.md
+gh-health check python/cpython --no-terminal --output python-report.md
 
 # Show terminal output only (skip markdown)
-gh-health facebook/react --no-markdown
+gh-health check facebook/react --no-markdown
+```
+
+### Comparing Two Repositories
+
+Compare similar projects to help choose between alternatives:
+
+```bash
+# Compare two HTTP libraries
+gh-health compare psf/requests httpx-python/httpx
+
+# Compare with a specific profile
+gh-health compare langchain-ai/langchain microsoft/autogen --profile fast-moving
+
+# Choose output format: table (default), panels, or diff
+gh-health compare owner/repo1 owner/repo2 --format panels
+gh-health compare owner/repo1 owner/repo2 --format diff
+
+# Save comparison to markdown
+gh-health compare owner/repo1 owner/repo2 --output comparison.md
 ```
 
 ### With GitHub Token
@@ -65,11 +90,11 @@ For higher API rate limits (recommended for frequent use):
 
 ```bash
 # Via command line
-gh-health owner/repo --token YOUR_GITHUB_TOKEN
+gh-health check owner/repo --token YOUR_GITHUB_TOKEN
 
 # Via environment variable
 export GITHUB_TOKEN=YOUR_GITHUB_TOKEN
-gh-health owner/repo
+gh-health check owner/repo
 ```
 
 [Get a GitHub personal access token](https://github.com/settings/tokens) (no scopes needed for public repositories)
@@ -83,7 +108,7 @@ The tool includes four built-in profiles:
 Balanced scoring suitable for most repositories. Weighs all factors equally.
 
 ```bash
-gh-health owner/repo --profile general
+gh-health check owner/repo --profile general
 ```
 
 **Best for:** General-purpose libraries, tools, and applications
@@ -93,7 +118,7 @@ gh-health owner/repo --profile general
 Optimised for rapidly evolving projects. Heavily penalises staleness and values frequent updates.
 
 ```bash
-gh-health anthropics/anthropic-sdk-python --profile fast-moving
+gh-health check anthropics/anthropic-sdk-python --profile fast-moving
 ```
 
 **Best for:**
@@ -113,7 +138,7 @@ gh-health anthropics/anthropic-sdk-python --profile fast-moving
 Optimised for mature, stable projects. Values documentation, testing, and community over rapid changes.
 
 ```bash
-gh-health python/cpython --profile stable-infrastructure
+gh-health check python/cpython --profile stable-infrastructure
 ```
 
 **Best for:**
@@ -133,7 +158,7 @@ gh-health python/cpython --profile stable-infrastructure
 Optimised for repositories that don't produce executable software. Zero weight on releases and CI/CD.
 
 ```bash
-gh-health VoltAgent/awesome-claude-code-subagents --profile content-curation
+gh-health check VoltAgent/awesome-claude-code-subagents --profile content-curation
 ```
 
 **Best for:**
@@ -181,7 +206,7 @@ metrics:
 Use it:
 
 ```bash
-gh-health owner/repo --profile my-profile
+gh-health check owner/repo --profile my-profile
 ```
 
 ## Metrics Explained
@@ -279,25 +304,31 @@ See [examples/sample-outputs](examples/sample-outputs) for sample markdown repor
 Quickly assess if a library is well-maintained before adding it to your project:
 
 ```bash
-gh-health requests/requests
+gh-health check requests/requests
 ```
 
 ### Comparing Alternatives
 
-Compare similar projects to choose the best option:
+Compare similar projects side-by-side to choose the best option:
 
 ```bash
-gh-health psf/requests --output requests-report.md
-gh-health httpx-python/httpx --output httpx-report.md
+gh-health compare psf/requests httpx-python/httpx
+
+# Or generate individual reports
+gh-health check psf/requests --output requests-report.md
+gh-health check httpx-python/httpx --output httpx-report.md
 ```
 
 ### AI Tool Assessment
 
-Evaluate rapidly-evolving AI tools and frameworks:
+Evaluate and compare rapidly-evolving AI tools and frameworks:
 
 ```bash
-gh-health langchain-ai/langchain --profile fast-moving
-gh-health hwchase17/langchain --profile fast-moving
+# Compare two AI frameworks
+gh-health compare langchain-ai/langchain microsoft/autogen --profile fast-moving
+
+# Or check individually
+gh-health check langchain-ai/langchain --profile fast-moving
 ```
 
 ### Due Diligence
@@ -305,9 +336,14 @@ gh-health hwchase17/langchain --profile fast-moving
 Generate reports for technical due diligence:
 
 ```bash
-gh-health company/critical-dependency \
+gh-health check company/critical-dependency \
   --profile stable-infrastructure \
   --output due-diligence-report.md
+
+# Compare against alternatives
+gh-health compare company/critical-dependency alternative/library \
+  --profile stable-infrastructure \
+  --output comparison-report.md
 ```
 
 ## Rate Limits
@@ -364,11 +400,17 @@ A: Use the `stable-infrastructure` profile, which is more forgiving of infrequen
 
 **Q: Can I check multiple repositories at once?**
 
-A: Not directly, but you can write a simple shell script:
+A: For comparing two repositories, use the `compare` subcommand:
+
+```bash
+gh-health compare owner/repo1 owner/repo2
+```
+
+For more than two repositories, use a simple shell script:
 
 ```bash
 for repo in owner/repo1 owner/repo2 owner/repo3; do
-  gh-health "$repo" --output "${repo//\//-}-report.md"
+  gh-health check "$repo" --output "${repo//\//-}-report.md"
 done
 ```
 

@@ -1,9 +1,9 @@
 # Fast-Moving Repository Profile
-# For AI tools, agent frameworks, and rapidly evolving projects
+# For rapidly evolving tools and frameworks
 # Heavily penalises staleness and values frequent updates
 
 name: "Fast-Moving"
-description: "Optimised for AI tools, agent frameworks, and rapidly evolving projects - penalises staleness heavily"
+description: "Optimised for rapidly evolving tools and frameworks - penalises staleness heavily"
 
 metrics:
   last_commit:
