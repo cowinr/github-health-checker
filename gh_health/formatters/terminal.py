@@ -349,9 +349,77 @@ class ComparisonTerminalFormatter:
     def _display_panels(self, owner1, repo1, metrics1, score1,
                         owner2, repo2, metrics2, score2):
         """Display comparison as stacked panels with bars."""
-        # Placeholder - implement in next task
-        self._display_table(owner1, repo1, metrics1, score1,
-                           owner2, repo2, metrics2, score2)
+        repo1_name = f"{owner1}/{repo1}"
+        repo2_name = f"{owner2}/{repo2}"
+
+        # Header
+        self.console.print()
+        header_panel = Panel(
+            f"[bold]{repo1_name}[/bold]  vs  [bold]{repo2_name}[/bold]",
+            title="[bold cyan]Repository Comparison[/bold cyan]",
+            border_style="cyan"
+        )
+        self.console.print(header_panel)
+        self.console.print()
+
+        # Overall scores panel
+        overall1 = score1['overall_score']
+        overall2 = score2['overall_score']
+        ind1, ind2 = self._get_winner_indicator(overall1, overall2)
+
+        overall_content = (
+            f"{repo1_name}: {self._format_score(overall1)} {ind1}  "
+            f"{self._make_bar(overall1)}  {score1['interpretation']}\n"
+            f"{repo2_name}: {self._format_score(overall2)} {ind2}  "
+            f"{self._make_bar(overall2)}  {score2['interpretation']}"
+        )
+        self.console.print(Panel(overall_content, title="Overall Score", border_style="bold"))
+        self.console.print()
+
+        # Profile info
+        self.console.print(f"[dim]Profile: {score1['profile_name']}[/dim]")
+        self.console.print()
+
+        # Metric panels
+        metric_configs = [
+            ('last_commit', 'Last Commit', lambda m: self._format_days_ago(
+                (datetime.now() - m['commits']['last_commit_date']).days
+                if m['commits']['last_commit_date'] else None
+            )),
+            ('commit_frequency', 'Commit Frequency', lambda m: f"{m['commits']['commit_frequency']:.2f}/day"),
+            ('issues', 'Issue Management', lambda m: f"{m['issues']['open_issues']} open, avg {m['issues']['avg_open_issue_age_days']:.0f} days"),
+            ('pull_requests', 'Pull Requests', lambda m: f"{m['pull_requests']['merge_rate']:.0%} merged"),
+            ('contributors', 'Contributors', lambda m: f"{m['contributors']['total_contributors']} total, {m['contributors']['top_contributor_percentage']:.0f}% top"),
+            ('releases', 'Releases', lambda m: self._format_days_ago(m['releases']['days_since_last_release'])),
+            ('stars_forks', 'Stars/Forks Ratio', lambda m: f"{m['repo_info']['stars_forks_ratio']:.1f}"),
+            ('ci_cd', 'CI/CD', lambda m: "Present ✓" if m['ci_cd']['has_ci_cd'] else "Not found ✗"),
+            ('documentation', 'Documentation', lambda m: self._format_doc_details(m['documentation'])),
+        ]
+
+        for metric_key, metric_name, detail_fn in metric_configs:
+            s1 = score1['metric_scores'].get(metric_key, {}).get('raw_score', 0)
+            s2 = score2['metric_scores'].get(metric_key, {}).get('raw_score', 0)
+            ind1, ind2 = self._get_winner_indicator(s1, s2)
+
+            detail1 = detail_fn(metrics1)
+            detail2 = detail_fn(metrics2)
+
+            content = (
+                f"{repo1_name}: {self._format_score(s1)} {ind1}  "
+                f"{self._make_bar(s1)}  {detail1}\n"
+                f"{repo2_name}: {self._format_score(s2)} {ind2}  "
+                f"{self._make_bar(s2)}  {detail2}"
+            )
+            self.console.print(Panel(content, title=metric_name))
+
+        self.console.print()
+
+    def _make_bar(self, score, width=20):
+        """Create a progress bar for a score."""
+        filled = int(score / 100 * width)
+        empty = width - filled
+        colour = self._get_score_colour(score)
+        return f"[{colour}]{'█' * filled}[/{colour}][dim]{'░' * empty}[/dim]"
 
     def _display_diff(self, owner1, repo1, metrics1, score1,
                       owner2, repo2, metrics2, score2):

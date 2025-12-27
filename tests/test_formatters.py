@@ -93,6 +93,17 @@ class TestComparisonTerminalFormatter(unittest.TestCase):
             format_type='table'
         )
 
+    def test_display_panels_format(self):
+        """Test that display works with panels format."""
+        from gh_health.formatters.terminal import ComparisonTerminalFormatter
+        formatter = ComparisonTerminalFormatter()
+        # Should not raise
+        formatter.display(
+            'owner', 'repo1', self.metrics1, self.score1,
+            'owner', 'repo2', self.metrics2, self.score2,
+            format_type='panels'
+        )
+
 
 if __name__ == '__main__':
     unittest.main()
