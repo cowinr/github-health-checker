@@ -155,55 +155,8 @@ def find_profile_path(profile_name):
     raise FileNotFoundError(f"Profile '{profile_name}' not found. Tried: {local_path}, {profile_path}")
 
 
-def main():
-    parser = argparse.ArgumentParser(
-        description='Evaluate the health and maintenance status of GitHub repositories',
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""
-Examples:
-  %(prog)s owner/repo
-  %(prog)s https://github.com/owner/repo
-  %(prog)s owner/repo --profile fast-moving
-  %(prog)s owner/repo --output report.md
-  %(prog)s owner/repo --no-terminal
-        """
-    )
-
-    parser.add_argument(
-        'repository',
-        help='GitHub repository (owner/repo or full URL)'
-    )
-
-    parser.add_argument(
-        '-p', '--profile',
-        default='general',
-        help='Scoring profile to use (default: general)'
-    )
-
-    parser.add_argument(
-        '-o', '--output',
-        help='Output markdown file path (default: {repo}-health-report.md)'
-    )
-
-    parser.add_argument(
-        '--no-terminal',
-        action='store_true',
-        help='Skip terminal output (only generate markdown)'
-    )
-
-    parser.add_argument(
-        '--no-markdown',
-        action='store_true',
-        help='Skip markdown output (only show terminal output)'
-    )
-
-    parser.add_argument(
-        '--token',
-        help='GitHub personal access token (increases rate limits)'
-    )
-
-    args = parser.parse_args()
-
+def run_check(args):
+    """Run health check on a single repository."""
     # Parse repository identifier
     try:
         owner, repo = parse_repo_identifier(args.repository)
@@ -260,6 +213,18 @@ Examples:
         print(f"\n❌ Error: {e}", file=sys.stderr)
         import traceback
         traceback.print_exc()
+        return 1
+
+
+def main():
+    parser = create_parser()
+    args = parser.parse_args()
+
+    if args.command == 'check':
+        return run_check(args)
+    elif args.command == 'compare':
+        # Placeholder for compare - will implement in later tasks
+        print("Compare command not yet implemented")
         return 1
 
 
