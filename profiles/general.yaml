@@ -1,0 +1,50 @@
+# General Repository Health Profile
+# Balanced weights for evaluating most repositories
+
+name: "General"
+description: "Balanced scoring profile suitable for most repositories"
+
+metrics:
+  last_commit:
+    weight: 0.15
+    thresholds:
+      excellent_days: 7
+      good_days: 30
+      fair_days: 90
+      poor_days: 180
+
+  commit_frequency:
+    weight: 0.10
+    thresholds:
+      excellent_per_day: 1.0
+      good_per_day: 0.3
+      fair_per_day: 0.1
+
+  issues:
+    weight: 0.10
+    thresholds:
+      excellent_age_days: 7
+      good_age_days: 30
+      fair_age_days: 90
+
+  pull_requests:
+    weight: 0.10
+
+  contributors:
+    weight: 0.10
+
+  releases:
+    weight: 0.10
+    thresholds:
+      excellent_days: 30
+      good_days: 90
+      fair_days: 180
+
+  stars_forks:
+    weight: 0.05
+
+  ci_cd:
+    weight: 0.15
+
+  documentation:
+    weight: 0.15

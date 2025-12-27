@@ -1,0 +1,51 @@
+# Fast-Moving Repository Profile
+# For AI tools, agent frameworks, and rapidly evolving projects
+# Heavily penalises staleness and values frequent updates
+
+name: "Fast-Moving"
+description: "Optimised for AI tools, agent frameworks, and rapidly evolving projects - penalises staleness heavily"
+
+metrics:
+  last_commit:
+    weight: 0.25  # Much higher weight on recent activity
+    thresholds:
+      excellent_days: 3   # Very recent commits expected
+      good_days: 7
+      fair_days: 14
+      poor_days: 30       # Anything over a month is concerning
+
+  commit_frequency:
+    weight: 0.20  # High frequency expected
+    thresholds:
+      excellent_per_day: 2.0  # Multiple commits per day
+      good_per_day: 1.0       # Daily commits
+      fair_per_day: 0.5       # Every other day
+
+  issues:
+    weight: 0.10
+    thresholds:
+      excellent_age_days: 3   # Issues should be addressed quickly
+      good_age_days: 7
+      fair_age_days: 14
+
+  pull_requests:
+    weight: 0.10
+
+  contributors:
+    weight: 0.05  # Less important for fast-moving projects
+
+  releases:
+    weight: 0.15  # Frequent releases important
+    thresholds:
+      excellent_days: 14  # Releases every 2 weeks
+      good_days: 30       # Monthly releases
+      fair_days: 60       # Bi-monthly
+
+  stars_forks:
+    weight: 0.03  # Popularity matters less than activity
+
+  ci_cd:
+    weight: 0.10  # Somewhat important but not critical
+
+  documentation:
+    weight: 0.02  # Often lags in fast-moving projects

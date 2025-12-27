@@ -1,0 +1,47 @@
+# Content Curation Repository Profile
+# For awesome lists, skills collections, documentation, and curated resources
+# Optimised for repositories that don't produce executable/compiled software
+
+name: "Content Curation"
+description: "Optimised for awesome lists, skills, documentation, and curated resources - doesn't require releases or CI/CD"
+
+metrics:
+  last_commit:
+    weight: 0.20  # Recent updates important for keeping content fresh
+    thresholds:
+      excellent_days: 7
+      good_days: 21
+      fair_days: 60
+      poor_days: 120
+
+  commit_frequency:
+    weight: 0.15  # Regular updates good but not as critical as software
+    thresholds:
+      excellent_per_day: 0.5
+      good_per_day: 0.2
+      fair_per_day: 0.1
+
+  issues:
+    weight: 0.15  # Issue management important for content feedback
+    thresholds:
+      excellent_age_days: 14
+      good_age_days: 30
+      fair_age_days: 60
+
+  pull_requests:
+    weight: 0.20  # Community contributions very important for curated content
+
+  contributors:
+    weight: 0.15  # Diverse contributions valuable for curation quality
+
+  releases:
+    weight: 0.00  # Not applicable for curated content
+
+  stars_forks:
+    weight: 0.05  # Community engagement indicator
+
+  ci_cd:
+    weight: 0.02  # Nice to have (link checking, etc.) but not critical
+
+  documentation:
+    weight: 0.08  # README, CONTRIBUTING important but content IS the docs

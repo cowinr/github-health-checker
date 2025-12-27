@@ -1,0 +1,5 @@
+include README.md
+include LICENSE
+include requirements.txt
+recursive-include profiles *.yaml
+recursive-include gh_health *.py

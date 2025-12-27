@@ -1,0 +1,51 @@
+# Stable Infrastructure Repository Profile
+# For mature libraries, frameworks, and infrastructure projects
+# Values stability, documentation, and community over rapid changes
+
+name: "Stable Infrastructure"
+description: "Optimised for mature libraries and infrastructure - values stability, documentation, and community"
+
+metrics:
+  last_commit:
+    weight: 0.08  # Less critical - stable projects change less
+    thresholds:
+      excellent_days: 30
+      good_days: 90
+      fair_days: 180
+      poor_days: 365
+
+  commit_frequency:
+    weight: 0.05  # Low frequency is acceptable for stable projects
+    thresholds:
+      excellent_per_day: 0.2
+      good_per_day: 0.1
+      fair_per_day: 0.05
+
+  issues:
+    weight: 0.15  # Issue management very important
+    thresholds:
+      excellent_age_days: 14
+      good_age_days: 60
+      fair_age_days: 180
+
+  pull_requests:
+    weight: 0.12  # PR management important
+
+  contributors:
+    weight: 0.15  # Community diversity very important
+
+  releases:
+    weight: 0.12  # Regular releases but not too frequent
+    thresholds:
+      excellent_days: 90   # Quarterly releases fine
+      good_days: 180       # Bi-annual OK
+      fair_days: 365       # Yearly acceptable
+
+  stars_forks:
+    weight: 0.08  # Community adoption matters
+
+  ci_cd:
+    weight: 0.15  # Testing critical for infrastructure
+
+  documentation:
+    weight: 0.20  # Documentation extremely important for stable projects

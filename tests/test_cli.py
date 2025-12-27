@@ -1,0 +1,45 @@
+"""Tests for CLI functionality"""
+import unittest
+from gh_health.cli import parse_repo_identifier
+
+
+class TestCLI(unittest.TestCase):
+    """Test CLI parsing and utilities."""
+
+    def test_parse_repo_identifier_owner_slash_repo(self):
+        """Test parsing owner/repo format."""
+        owner, repo = parse_repo_identifier("owner/repo")
+        self.assertEqual(owner, "owner")
+        self.assertEqual(repo, "repo")
+
+    def test_parse_repo_identifier_https_url(self):
+        """Test parsing HTTPS GitHub URL."""
+        owner, repo = parse_repo_identifier("https://github.com/owner/repo")
+        self.assertEqual(owner, "owner")
+        self.assertEqual(repo, "repo")
+
+    def test_parse_repo_identifier_with_git_suffix(self):
+        """Test parsing URL with .git suffix."""
+        owner, repo = parse_repo_identifier("https://github.com/owner/repo.git")
+        self.assertEqual(owner, "owner")
+        self.assertEqual(repo, "repo")
+
+    def test_parse_repo_identifier_with_trailing_slash(self):
+        """Test parsing URL with trailing slash."""
+        owner, repo = parse_repo_identifier("https://github.com/owner/repo/")
+        self.assertEqual(owner, "owner")
+        self.assertEqual(repo, "repo")
+
+    def test_parse_repo_identifier_invalid(self):
+        """Test parsing invalid identifier."""
+        with self.assertRaises(ValueError):
+            parse_repo_identifier("invalid")
+
+    def test_parse_repo_identifier_invalid_url(self):
+        """Test parsing invalid URL."""
+        with self.assertRaises(ValueError):
+            parse_repo_identifier("https://gitlab.com/owner/repo")
+
+
+if __name__ == '__main__':
+    unittest.main()
