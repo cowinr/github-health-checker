@@ -260,6 +260,79 @@ def run_check(args):
         return 1
 
 
+def run_compare(args):
+    """Run comparison between two repositories."""
+    # Parse repository identifiers
+    try:
+        owner1, repo1 = parse_repo_identifier(args.repo1)
+        owner2, repo2 = parse_repo_identifier(args.repo2)
+    except ValueError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
+
+    # Find profile path
+    try:
+        profile_path = find_profile_path(args.profile)
+    except FileNotFoundError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
+
+    # Determine output path
+    if args.output:
+        output_path = Path(args.output)
+    else:
+        output_path = Path(f"{repo1}-vs-{repo2}-comparison.md")
+
+    # Get GitHub token
+    token = args.token or os.getenv('GITHUB_TOKEN')
+
+    try:
+        if not args.no_terminal:
+            print(f"\n🔍 Comparing {owner1}/{repo1} vs {owner2}/{repo2}...\n")
+
+        # Fetch metrics in parallel
+        repos = [(owner1, repo1), (owner2, repo2)]
+        all_metrics = fetch_metrics_parallel(repos, token=token, quiet=args.no_terminal)
+
+        metrics1 = all_metrics[f"{owner1}/{repo1}"]
+        metrics2 = all_metrics[f"{owner2}/{repo2}"]
+
+        # Score both repositories
+        scorer = HealthScorer(profile_path)
+        score1 = scorer.calculate_health_score(metrics1)
+        score2 = scorer.calculate_health_score(metrics2)
+
+        # Generate terminal output
+        if not args.no_terminal:
+            from gh_health.formatters.terminal import ComparisonTerminalFormatter
+            formatter = ComparisonTerminalFormatter()
+            formatter.display(
+                owner1, repo1, metrics1, score1,
+                owner2, repo2, metrics2, score2,
+                format_type=args.format
+            )
+
+        # Generate markdown output
+        if not args.no_markdown:
+            markdown_formatter = MarkdownFormatter()
+            markdown_content = markdown_formatter.generate_comparison(
+                owner1, repo1, metrics1, score1,
+                owner2, repo2, metrics2, score2
+            )
+            output_path.write_text(markdown_content)
+
+            if not args.no_terminal:
+                print(f"\n📄 Comparison report saved to: {output_path}")
+
+        return 0
+
+    except Exception as e:
+        print(f"\n❌ Error: {e}", file=sys.stderr)
+        import traceback
+        traceback.print_exc()
+        return 1
+
+
 def main():
     parser = create_parser()
     args = parser.parse_args()
@@ -267,9 +340,7 @@ def main():
     if args.command == 'check':
         return run_check(args)
     elif args.command == 'compare':
-        # Placeholder for compare - will implement in later tasks
-        print("Compare command not yet implemented")
-        return 1
+        return run_compare(args)
 
 
 if __name__ == '__main__':
